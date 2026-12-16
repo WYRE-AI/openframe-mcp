@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { executeOpenFrame, getBaseUrl, getCredentials, resolveBaseUrl, resolveGatewayCredentials } from "../utils/client.js";
+import { assertConfiguredBaseUrl, executeOpenFrame, getBaseUrl, getCredentials, resolveBaseUrl, resolveGatewayCredentials } from "../utils/client.js";
 
 const ORIGINAL = { ...process.env };
 
@@ -29,7 +29,19 @@ describe("OpenFrame base URL safety", () => {
     expect(() => resolveBaseUrl("https://openframe.example.com/path#fragment")).toThrow();
   });
 
-  it("defaults to the OpenFrame gateway base URL", () => {
+  it.each([undefined, "  ", "https://openframe.example.com", "https://openframe.example.com/", " HTTPS://OPENFRAME.EXAMPLE.COM/// "])(
+    "rejects an unconfigured HTTP gateway URL (%s)", (value) => {
+      expect(() => assertConfiguredBaseUrl({ OPENFRAME_BASE_URL: value })).toThrow(/OPENFRAME_BASE_URL/);
+    },
+  );
+
+  it("validates configured HTTP gateway URLs without lowercasing paths", () => {
+    expect(assertConfiguredBaseUrl({ OPENFRAME_BASE_URL: " https://of.acme.test " })).toBe("https://of.acme.test");
+    expect(assertConfiguredBaseUrl({ OPENFRAME_BASE_URL: "https://of.acme.test/API" })).toBe("https://of.acme.test/API");
+    expect(() => assertConfiguredBaseUrl({ OPENFRAME_BASE_URL: "http://of.acme.test" })).toThrow(/HTTPS/);
+  });
+
+  it("retains the stdio placeholder default", () => {
     expect(getBaseUrl({})).toBe("https://openframe.example.com");
   });
 });

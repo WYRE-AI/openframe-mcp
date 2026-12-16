@@ -177,13 +177,12 @@ export const openframeSpecs: ToolSpec[] = [
     id: { type: "string" },
     name: { type: "string" },
     category: { type: "string" },
-    status: { type: "string", enum: ["ACTIVE", "ARCHIVED"] },
     isActive: { type: "boolean" },
     minEmployees: { type: "integer" },
     maxEmployees: { type: "integer" },
     hasActiveContract: { type: "boolean" },
   }, ["id"]),
-  makeTool("openframe_device_update_status", "Update an OpenFrame device status by machine id.", "write", "PATCH", "/devices/{machineId}", {
+  makeTool("openframe_device_update_status", "Update an OpenFrame device status by machine id.", "admin", "PATCH", "/devices/{machineId}", {
     machineId: { type: "string" },
     status: { type: "string", enum: ["DELETED", "ARCHIVED"] },
   }, ["machineId", "status"]),

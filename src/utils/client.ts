@@ -90,6 +90,14 @@ export function resolveBaseUrl(raw?: string): string {
   return value;
 }
 
+export function assertConfiguredBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const value = env.OPENFRAME_BASE_URL?.trim();
+  if (!value || value.toLowerCase().replace(/\/+$/, "") === DEFAULT_BASE_URL) {
+    throw new Error(`OPENFRAME_BASE_URL must be set to your gateway URL and cannot be ${DEFAULT_BASE_URL}.`);
+  }
+  return resolveBaseUrl(value);
+}
+
 export function getBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return resolveBaseUrl(env.OPENFRAME_BASE_URL);
 }

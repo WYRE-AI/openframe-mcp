@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Server as HttpServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { logger } from "../utils/logger.js";
 import { startHttpTransport } from "../index.js";
 import { resolveGatewayCredentials, runWithCredentials, getCredentials } from "../utils/client.js";
 
@@ -34,6 +35,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
   server = undefined;
@@ -54,6 +56,19 @@ async function callTool(headers: Record<string, string>): Promise<Response> {
     }),
   });
 }
+
+describe("HTTP startup", () => {
+  it.each([undefined, "https://openframe.example.com"])("refuses an unconfigured base URL (%s)", async (value) => {
+    if (value === undefined) delete process.env.OPENFRAME_BASE_URL;
+    else process.env.OPENFRAME_BASE_URL = value;
+    const log = vi.spyOn(logger, "error").mockImplementation(() => {});
+    vi.spyOn(process, "exit").mockImplementation((code) => {
+      throw new Error(`exit ${code}`);
+    });
+    await expect(startHttpTransport()).rejects.toThrow("exit 1");
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("Refusing to start HTTP transport: OPENFRAME_BASE_URL"));
+  });
+});
 
 describe("gateway mode credentials", () => {
   it("passes the header credential (mixed-case header name) to the upstream request", async () => {

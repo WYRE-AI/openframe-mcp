@@ -16,7 +16,7 @@ Copy [`.env.example`](.env.example) and set the variables below. The stdio trans
 
 | Variable | Description |
 | --- | --- |
-| `OPENFRAME_BASE_URL` | Set this to your OpenFrame gateway URL. The default, `https://openframe.example.com`, is a placeholder. |
+| `OPENFRAME_BASE_URL` | HTTP transport refuses to start if this is unset, blank, or the stdio placeholder `https://openframe.example.com`. |
 | `OPENFRAME_API_KEY` | OpenFrame API key for stdio and `AUTH_MODE=env`. |
 | `OPENFRAME_TOOL_TIERS` | Comma-separated `read`, `write`, or `admin`. Defaults to `read`. |
 | `AUTH_MODE` | HTTP auth mode: `env` or `gateway`. |
@@ -41,19 +41,22 @@ npm start
 
 ### HTTP
 
+Export `OPENFRAME_BASE_URL` with your OpenFrame gateway URL before running this command or Docker Compose. HTTP mode requires a configured gateway even for local development.
+
 ```bash
 MCP_TRANSPORT=http \
 MCP_HTTP_PORT=8080 \
 MCP_HTTP_HOST=127.0.0.1 \
 AUTH_MODE=gateway \
 CONDUIT_S2S_SECRET=openssl-rand-hex-32 \
-OPENFRAME_BASE_URL=https://openframe.example.com \
 npm start
 ```
 
 ## Tool tiers
 
 OpenFrame tools are grouped into `read`, `write`, and `admin` tiers. Only enabled tiers are listed or callable. The default is `read`.
+
+Changing device status to `DELETED` or `ARCHIVED` with `openframe_device_update_status` requires the `admin` tier. Customers can only be archived through the admin-only `openframe_customer_status` tool. `openframe_customer_update` no longer accepts `status`.
 
 ## Available tools
 

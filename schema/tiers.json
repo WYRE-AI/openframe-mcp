@@ -96,7 +96,7 @@
     "operation": "customerUpdate"
   },
   "deviceUpdateStatus": {
-    "tier": "write",
+    "tier": "admin",
     "operation": "deviceUpdateStatus"
   },
   "deviceUpdateNickname": {

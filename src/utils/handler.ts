@@ -61,7 +61,7 @@ export function createDomainHandler(specs: readonly ToolSpec[]): DomainHandler {
       }
       const args = rawArgs ?? {};
       const properties = (spec.tool.inputSchema.properties ?? {}) as Record<string, { type?: string }>;
-      const unknown = Object.keys(args).filter((key) => !(key in properties));
+      const unknown = Object.keys(args).filter((key) => !Object.hasOwn(properties, key));
       if (unknown.length > 0) {
         return errorResult(`Unknown argument(s) for ${name}: ${unknown.join(", ")}. Allowed: ${Object.keys(properties).join(", ") || "(none)"}.`);
       }
@@ -72,7 +72,13 @@ export function createDomainHandler(specs: readonly ToolSpec[]): DomainHandler {
       }
 
       const inPath = pathParams(spec);
-      const invalid = [...inPath].filter((key) => args[key] === "." || args[key] === "..");
+      const invalid = [...inPath].filter((key) => {
+        if (!Object.hasOwn(args, key)) return false;
+        const value = args[key];
+        if (typeof value !== "string") return true;
+        const segment = String(value).trim();
+        return segment === "" || segment === "." || segment === "..";
+      });
       if (invalid.length > 0) {
         return errorResult(`Invalid value for path argument(s) of ${name}: ${invalid.join(", ")}.`);
       }

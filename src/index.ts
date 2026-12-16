@@ -7,7 +7,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { listEnabledTools, callTool } from "./domains/index.js";
 import type { OpenFrameCredentials } from "./utils/types.js";
-import { getCredentials, getBaseUrl, runWithCredentials, resolveGatewayCredentials, GATEWAY_API_KEY_HEADER } from "./utils/client.js";
+import { assertConfiguredBaseUrl, getCredentials, getBaseUrl, runWithCredentials, resolveGatewayCredentials, GATEWAY_API_KEY_HEADER } from "./utils/client.js";
 import { getEnabledTiers } from "./tiers.js";
 import { logger } from "./utils/logger.js";
 import { verifyS2sHeader, S2S_HEADER } from "./s2s-verify.js";
@@ -131,6 +131,11 @@ async function startStdioTransport(): Promise<void> {
 
 export async function startHttpTransport(): Promise<HttpServer> {
   const { secret: s2sSecret, insecureDev } = resolveS2sSecret();
+  try {
+    assertConfiguredBaseUrl();
+  } catch (error) {
+    refuseStart(`Refusing to start HTTP transport: ${error instanceof Error ? error.message : "OPENFRAME_BASE_URL is invalid."}`);
+  }
   const port = parseInt(process.env.MCP_HTTP_PORT || "8080", 10);
   const host = resolveBindHost(s2sSecret);
   if (insecureDev) logger.error(INSECURE_DEV_WARNING);

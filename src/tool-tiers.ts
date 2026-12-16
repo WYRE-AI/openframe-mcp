@@ -28,7 +28,7 @@ export const TOOL_TIERS: Record<string, ToolTierInfo> = {
   "openframe_tool_filters": { tier: "read", operation: "toolFilters" },
   "openframe_customer_create": { tier: "write", operation: "customerCreate" },
   "openframe_customer_update": { tier: "write", operation: "customerUpdate" },
-  "openframe_device_update_status": { tier: "write", operation: "deviceUpdateStatus" },
+  "openframe_device_update_status": { tier: "admin", operation: "deviceUpdateStatus" },
   "openframe_device_update_nickname": { tier: "write", operation: "deviceUpdateNickname" },
   "openframe_ticket_create": { tier: "write", operation: "ticketCreate" },
   "openframe_ticket_update": { tier: "write", operation: "ticketUpdate" },
