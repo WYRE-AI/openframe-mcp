@@ -24,6 +24,7 @@ describe("OpenFrame base URL safety", () => {
   it("requires HTTPS except for localhost", () => {
     expect(() => resolveBaseUrl("https://openframe.example.com")).not.toThrow();
     expect(() => resolveBaseUrl("http://localhost:8080")).not.toThrow();
+    expect(() => resolveBaseUrl("http://[::1]:8080")).not.toThrow();
     expect(() => resolveBaseUrl("http://openframe.example.com")).toThrow();
     expect(() => resolveBaseUrl("https://user:secret@openframe.example.com")).toThrow();
     expect(() => resolveBaseUrl("https://openframe.example.com/path#fragment")).toThrow();
@@ -69,5 +70,21 @@ describe("OpenFrame REST client", () => {
     });
     expect(getCredentials({ AUTH_MODE: "gateway", OPENFRAME_API_KEY: "openframe-env-key" })).toBeNull();
     expect(getCredentials({ AUTH_MODE: "env", OPENFRAME_API_KEY: "openframe-env-key" })).toEqual({ apiKey: "openframe-env-key" });
+  });
+
+  it("accepts successful empty responses as null and preserves array responses", async () => {
+    const emptyFetchMock = vi.fn(async () => new Response("", { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", emptyFetchMock);
+    await expect(executeOpenFrame({ method: "POST", path: "/customers", apiKey: "openframe-test-key", body: { name: "Acme" } })).resolves.toEqual({
+      ok: true,
+      data: null,
+    });
+
+    const arrayFetchMock = vi.fn(async () => new Response(JSON.stringify([{ id: "customer-1" }]), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", arrayFetchMock);
+    await expect(executeOpenFrame({ method: "GET", path: "/customers", apiKey: "openframe-test-key" })).resolves.toEqual({
+      ok: true,
+      data: [{ id: "customer-1" }],
+    });
   });
 });

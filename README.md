@@ -70,7 +70,7 @@ OpenFrame is under the Flamingo AI Unified License v1.1, a custom source-availab
 
 Any upstream contribution would be subject to the Flamingo AI Unified License v1.1 and its contributing terms. Ask legal before contributing.
 
-This repository is MIT-licensed like the other `*mcp` repositories.
+This repository is licensed under the [Apache License 2.0](LICENSE).
 
 ## Development
 

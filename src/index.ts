@@ -144,14 +144,26 @@ export async function startHttpTransport(): Promise<HttpServer> {
   }
 
   const httpServer = createHttpServer((req: IncomingMessage, res: ServerResponse) => {
-    const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    let url: URL;
+    try {
+      url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    } catch {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "Invalid request URL or Host header." }));
+      return;
+    }
     if (url.pathname === "/health" || url.pathname === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: "ok" }));
       return;
     }
     if (url.pathname === "/mcp") {
-      if (s2sSecret && !verifyS2sHeader(headerValue(req.headers[S2S_HEADER]), s2sSecret)) {
+      const verificationContext = {
+        method: req.method,
+        path: url.pathname,
+        apiKey: headerValue(req.headers[GATEWAY_API_KEY_HEADER]),
+      };
+      if (s2sSecret && !verifyS2sHeader(headerValue(req.headers[S2S_HEADER]), s2sSecret, 300, verificationContext)) {
         res.writeHead(401, { "Content-Type": "application/json" });
         res.end(JSON.stringify({
           error: "Missing or invalid X-OpenFrame-S2S header: this endpoint only accepts requests signed by the gateway.",

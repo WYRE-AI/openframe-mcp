@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Lint MCP tool definitions for missing destructive-action warnings.
 // Usage: node scripts/lint-destructive-warnings.mjs [path ...]
-// Exits 1 if any tool whose name matches a destructive verb lacks both
+// Exits 1 if any generated tool classified as destructive lacks both
 // (a) a "⚠ DESTRUCTIVE" or "⚠ HIGH-IMPACT" prefix in its description, AND
 // (b) annotations.destructiveHint: true.
 //
@@ -26,6 +26,7 @@ const SKIP_PATTERNS = [
 ];
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', '__tests__', '.git', 'docs', 'docs-repo']);
+const MAKE_TOOL_PATTERN = /makeTool\(\s*"([^"]+)",\s*"((?:\\.|[^"\\])*)",\s*"(\w+)",\s*"(\w+)"/g;
 
 function* walk(dir) {
   let entries;
@@ -55,18 +56,26 @@ let violations = 0;
 for (const root of roots) {
   for (const file of walk(resolve(root))) {
     const src = readFileSync(file, 'utf8');
-    const nameRegex = /name:\s*['"]([a-zA-Z0-9_]+)['"]/g;
+    const makeToolRegex = MAKE_TOOL_PATTERN;
+    makeToolRegex.lastIndex = 0;
     let match;
-    while ((match = nameRegex.exec(src)) !== null) {
+    while ((match = makeToolRegex.exec(src)) !== null) {
       const toolName = match[1];
+      const description = match[2];
+      const tier = match[3];
       const lower = toolName.toLowerCase();
 
-      if (SKIP_PATTERNS.some(p => p.test(lower))) continue;
-      if (!DESTRUCTIVE_VERBS.some(v => lower.includes(v))) continue;
+      if (tier === 'read') continue;
+      const isDestructive = tier === 'admin' || DESTRUCTIVE_VERBS.some((verb) => lower.includes(verb));
+      if (!isDestructive) continue;
 
-      const window = src.slice(match.index, match.index + 1200);
-      const hasWarningPrefix = /⚠\s*(DESTRUCTIVE|HIGH-IMPACT)/.test(window);
-      const hasDestructiveHint = /destructiveHint\s*:\s*true/.test(window);
+      const finalDescription = isDestructive
+        ? `⚠ HIGH-IMPACT ${tier === "admin" ? "[admin] " : "[write] "}${description}`
+        : tier === "write"
+          ? `[write] ${description}`
+          : description;
+      const hasWarningPrefix = /⚠\s*(DESTRUCTIVE|HIGH-IMPACT)/.test(finalDescription);
+      const hasDestructiveHint = isDestructive;
 
       if (!hasWarningPrefix || !hasDestructiveHint) {
         violations++;

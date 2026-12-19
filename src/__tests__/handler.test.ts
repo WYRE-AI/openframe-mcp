@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { openframeSpecs } from "../domains/openframe.js";
 import { callTool, listEnabledTools } from "../domains/index.js";
+import { toolArgs } from "../utils/handler.js";
 import { getEnabledTiers } from "../tiers.js";
 
 const ORIGINAL = { ...process.env };
@@ -34,5 +36,18 @@ describe("OpenFrame MCP tools", () => {
     expect(content[0]?.type).toBe("text");
     expect(JSON.parse(content[0]?.text ?? "{}")).toEqual({ filters: [] });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards caller arguments to write request bodies while excluding path parameters", () => {
+    const spec = openframeSpecs.find((item) => item.tool.name === "openframe_ticket_update");
+    expect(spec).toBeDefined();
+
+    const args = toolArgs(spec as typeof openframeSpecs[number], {
+      id: "ticket-1",
+      title: "Updated title",
+      description: "Updated description",
+    });
+
+    expect(args).toEqual({ title: "Updated title", description: "Updated description" });
   });
 });

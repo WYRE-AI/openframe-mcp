@@ -23,10 +23,10 @@ function makeTool(
   properties: Record<string, OpenFramePropertySchema>,
   required: string[] = [],
 ): ToolSpec {
-  const isDestructive = /delete|remove|archive|unarchive|transition/i.test(name);
-  const destructive = tier === "admin" || isDestructive;
-  const finalDescription = tier === "admin"
-    ? `⚠ HIGH-IMPACT [admin] ${description}`
+  const isDestructive = tier === "admin" || (tier === "write" && /delete|remove|archive|unarchive|transition/i.test(name));
+  const destructive = isDestructive;
+  const finalDescription = isDestructive
+    ? `⚠ HIGH-IMPACT ${tier === "admin" ? "[admin] " : "[write] "}${description}`
     : tier === "write"
       ? `[write] ${description}`
       : description;

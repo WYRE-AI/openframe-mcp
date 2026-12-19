@@ -11,16 +11,22 @@ function errorResult(text: string): CallToolResult {
   return { content: [{ type: "text", text }], isError: true };
 }
 
-export function toolArgs(spec: ToolSpec): Record<string, unknown> {
+export function toolArgs(spec: ToolSpec, rawArgs: Record<string, unknown> = {}): Record<string, unknown> {
   const schemaProperties = (spec.tool.inputSchema.properties ?? {}) as Record<string, { type?: string }>;
+  const pathParams = new Set([...spec.path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]));
   const args: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(spec.body ?? {})) {
-    if (key in schemaProperties) args[key] = value;
+    if (key in schemaProperties && !pathParams.has(key)) args[key] = value;
   }
-  for (const [key, value] of Object.entries((spec.tool.inputSchema.properties ?? {}) as Record<string, unknown>)) {
-    if (key in (spec.body ?? {})) continue;
-    const property = (schemaProperties as Record<string, { type?: string }>)[key];
-    if (property?.type === "string") args[key] = (value as { default?: unknown })?.default;
+  for (const [key, value] of Object.entries(rawArgs)) {
+    if (key in schemaProperties && !pathParams.has(key) && value !== undefined) {
+      args[key] = value;
+    }
+  }
+  for (const [key, property] of Object.entries(schemaProperties)) {
+    if (key in args || key in (spec.body ?? {}) || rawArgs[key] === undefined) continue;
+    const typedProperty = property as { type?: string; default?: unknown };
+    if (typedProperty.default !== undefined) args[key] = typedProperty.default;
   }
   return args;
 }
@@ -85,7 +91,7 @@ export function createDomainHandler(specs: readonly ToolSpec[]): DomainHandler {
       const result = await executeOpenFrame({
         method,
         path: `${path}${method === "GET" ? buildQuery(spec, args) : ""}`,
-        ...(hasBody ? { body: toolArgs(spec) } : {}),
+        ...(hasBody ? { body: toolArgs(spec, args) } : {}),
       });
       if (!result.ok) return errorResult(result.error.message);
       if (method === "DELETE") return { content: [{ type: "text", text: JSON.stringify({ success: true }) }], isError: false };

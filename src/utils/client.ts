@@ -77,7 +77,7 @@ export function resolveBaseUrl(raw?: string): string {
     throw new Error("Invalid OPENFRAME_BASE_URL: userinfo and fragments are not allowed.");
   }
   const host = url.hostname.toLowerCase();
-  const loopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  const loopback = host === "localhost" || host === "127.0.0.1" || host === "[::1]";
   if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
     throw new Error("Invalid OPENFRAME_BASE_URL: only HTTPS is allowed, except HTTP for localhost.");
   }
@@ -172,6 +172,10 @@ export async function executeOpenFrame(request: OpenFrameRequest): Promise<Clien
     return { ok: false, error: { kind: "http", message: `OpenFrame API returned HTTP ${response.status}${detail}` } };
   }
   if (request.method === "DELETE") return { ok: true, data: null };
+  if (bodyText.trim() === "") return { ok: true, data: null };
+  if (Array.isArray(body) || isRecord(body)) {
+    return { ok: true, data: body };
+  }
   if (!isRecord(body)) {
     return { ok: false, error: { kind: "http", message: "OpenFrame API response was not JSON." } };
   }
