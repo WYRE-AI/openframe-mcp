@@ -27,6 +27,7 @@ describe("OpenFrame base URL safety", () => {
     expect(() => resolveBaseUrl("http://openframe.example.com")).toThrow();
     expect(() => resolveBaseUrl("https://user:secret@openframe.example.com")).toThrow();
     expect(() => resolveBaseUrl("https://openframe.example.com/path#fragment")).toThrow();
+    expect(() => resolveBaseUrl("https://openframe.example.com/path?query=1")).toThrow();
   });
 
   it.each([undefined, "  ", "https://openframe.example.com", "https://openframe.example.com/", " HTTPS://OPENFRAME.EXAMPLE.COM/// "])(
@@ -39,6 +40,15 @@ describe("OpenFrame base URL safety", () => {
     expect(assertConfiguredBaseUrl({ OPENFRAME_BASE_URL: " https://of.acme.test " })).toBe("https://of.acme.test");
     expect(assertConfiguredBaseUrl({ OPENFRAME_BASE_URL: "https://of.acme.test/API" })).toBe("https://of.acme.test/API");
     expect(() => assertConfiguredBaseUrl({ OPENFRAME_BASE_URL: "http://of.acme.test" })).toThrow(/HTTPS/);
+  });
+
+  it.each([
+    "https://openframe.example.com",
+    "https://openframe.example.com:443",
+    "https://openframe.example.com/gateway",
+    "https://openframe.example.com:443/gateway",
+  ])("rejects configured placeholder gateway URLs (%s)", (value) => {
+    expect(() => assertConfiguredBaseUrl({ OPENFRAME_BASE_URL: value })).toThrow(/OPENFRAME_BASE_URL/);
   });
 
   it("retains the stdio placeholder default", () => {

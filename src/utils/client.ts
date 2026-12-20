@@ -76,6 +76,9 @@ export function resolveBaseUrl(raw?: string): string {
   if (url.username || url.password || url.hash) {
     throw new Error("Invalid OPENFRAME_BASE_URL: userinfo and fragments are not allowed.");
   }
+  if (url.search) {
+    throw new Error("Invalid OPENFRAME_BASE_URL: query parameters are not allowed.");
+  }
   const host = url.hostname.toLowerCase();
   const loopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
   if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
@@ -93,6 +96,15 @@ export function resolveBaseUrl(raw?: string): string {
 export function assertConfiguredBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const value = env.OPENFRAME_BASE_URL?.trim();
   if (!value || value.toLowerCase().replace(/\/+$/, "") === DEFAULT_BASE_URL) {
+    throw new Error(`OPENFRAME_BASE_URL must be set to your gateway URL and cannot be ${DEFAULT_BASE_URL}.`);
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error("Invalid OPENFRAME_BASE_URL: not a valid URL.");
+  }
+  if (parsed.hostname.toLowerCase() === new URL(DEFAULT_BASE_URL).hostname) {
     throw new Error(`OPENFRAME_BASE_URL must be set to your gateway URL and cannot be ${DEFAULT_BASE_URL}.`);
   }
   return resolveBaseUrl(value);
