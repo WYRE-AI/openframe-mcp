@@ -48,9 +48,11 @@ MCP_TRANSPORT=http \
 MCP_HTTP_PORT=8080 \
 MCP_HTTP_HOST=127.0.0.1 \
 AUTH_MODE=gateway \
-CONDUIT_S2S_SECRET="$(openssl rand -hex 32)" \
+CONDUIT_S2S_SECRET="$CONDUIT_S2S_SECRET" \
 npm start
 ```
+
+Generate `CONDUIT_S2S_SECRET` once (for example `openssl rand -hex 32`), store it, and export that same value as `CONDUIT_S2S_SECRET` for this server and configure it on the gateway. Do not generate a new value on each start: the server checks every `/mcp` request against its own value, so a secret that changes between starts, or differs from the one the gateway signs with, makes legitimate gateway requests fail with 401. After setting or rotating the secret, verify an authenticated tool call through the gateway.
 
 ## Tool tiers
 
