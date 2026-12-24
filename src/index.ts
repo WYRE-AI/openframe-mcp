@@ -23,6 +23,7 @@ const KNOWN_PLACEHOLDER_SECRETS = new Set([
   "example",
   "replace-me",
   "s2s-secret",
+  "openssl-rand-hex-32",
 ]);
 
 const LOOPBACK_HOST = "127.0.0.1";

@@ -48,7 +48,7 @@ MCP_TRANSPORT=http \
 MCP_HTTP_PORT=8080 \
 MCP_HTTP_HOST=127.0.0.1 \
 AUTH_MODE=gateway \
-CONDUIT_S2S_SECRET=openssl-rand-hex-32 \
+CONDUIT_S2S_SECRET="$(openssl rand -hex 32)" \
 npm start
 ```
 
