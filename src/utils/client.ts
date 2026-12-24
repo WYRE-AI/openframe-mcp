@@ -104,7 +104,7 @@ export function assertConfiguredBaseUrl(env: NodeJS.ProcessEnv = process.env): s
   } catch {
     throw new Error("Invalid OPENFRAME_BASE_URL: not a valid URL.");
   }
-  if (parsed.hostname.toLowerCase() === new URL(DEFAULT_BASE_URL).hostname) {
+  if (parsed.hostname.toLowerCase().replace(/\.+$/, "") === new URL(DEFAULT_BASE_URL).hostname) {
     throw new Error(`OPENFRAME_BASE_URL must be set to your gateway URL and cannot be ${DEFAULT_BASE_URL}.`);
   }
   return resolveBaseUrl(value);
